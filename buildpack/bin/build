@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! version=$(yj -t < workspace.toml | jq -er 'select(keys == ["tools"]) | .tools | select(keys == ["jq"]) | .jq | strings'); then
+  echo 'workspace.toml must contain a [tools] table with one string key, jq.' >&2
+  exit 1
+fi
+
+if [[ $version != 1.8.2 ]]; then
+  echo 'This sample supports jq = "1.8.2".' >&2
+  exit 1
+fi
+
+layer="$CNB_LAYERS_DIR/jq"
+binary="$layer/bin/jq"
+checksum=b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
+url="https://github.com/jqlang/jq/releases/download/jq-$version/jq-linux-amd64"
+
+echo "Installing jq $version"
+mkdir -p "$layer/bin"
+if ! wget --quiet --output-document="$binary" "$url"; then
+  echo "Could not download jq $version from GitHub Releases." >&2
+  exit 1
+fi
+printf '%s  %s\n' "$checksum" "$binary" | sha256sum --check
+chmod +x "$binary"
+
+cat > "$layer.toml" <<'EOF'
+[types]
+launch = true
+EOF
+
+cat > "$CNB_LAYERS_DIR/launch.toml" <<'EOF'
+[[processes]]
+type = "version"
+command = ["jq", "--version"]
+default = true
+EOF
