@@ -1,5 +1,7 @@
 # Build a developer workspace from a manifest
 
+To try the Mise toolchain inside a local Codex sandbox, start with the [sandbox walkthrough](sandbox-toolchain/README.md).
+
 The build input is `workspace/workspace.toml`. The buildpack detects the manifest, installs the requested version of jq, and sets `jq --version` as the image's default command. This example supports jq 1.8.2 on Linux amd64 and checks the downloaded binary against the SHA-256 digest in the [official release](https://github.com/jqlang/jq/releases/tag/jq-1.8.2).
 
 ## Build and run

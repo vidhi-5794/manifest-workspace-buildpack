@@ -1,0 +1,7 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Buildpacks workspace toolchain
+build: |
+  FROM scratch
+  COPY toolchain/ /opt/cnb-tools/
