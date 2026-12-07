@@ -1,29 +1,56 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if ! version=$(yj -t < workspace.toml | jq -er 'select(keys == ["tools"]) | .tools | select(keys == ["jq"]) | .jq | strings'); then
-  echo 'workspace.toml must contain a [tools] table with one string key, jq.' >&2
+if [[ ! -f mise.lock ]]; then
+  echo 'Missing mise.lock. Run mise lock --platform linux-arm64,linux-x64.' >&2
   exit 1
 fi
 
-if [[ $version != 1.8.2 ]]; then
-  echo 'This sample supports jq = "1.8.2".' >&2
-  exit 1
-fi
+mise_version=2026.12.4
+case "${CNB_TARGET_ARCH:-}" in
+  arm64)
+    mise_arch=arm64
+    mise_checksum=b03423cec98d7d5bce836a85c5facb9c740a8f4e9047f4e546491bd82cdddef1
+    ;;
+  amd64)
+    mise_arch=x64
+    mise_checksum=09d6a96f388814f60a814fd14a1458aa7804eabc457ad135e3d4ec7ebb226e8c
+    ;;
+  *)
+    echo "Unsupported Buildpacks target architecture: ${CNB_TARGET_ARCH:-unset}" >&2
+    exit 1
+    ;;
+esac
 
-layer="$CNB_LAYERS_DIR/jq"
-binary="$layer/bin/jq"
-checksum=b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f
-url="https://github.com/jqlang/jq/releases/download/jq-$version/jq-linux-amd64"
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+archive="$scratch/mise.tar.xz"
+mise_url="https://github.com/jdx/mise/releases/download/v$mise_version/mise-v$mise_version-linux-$mise_arch.tar.xz"
+curl --fail --silent --show-error --location --retry 2 --output "$archive" "$mise_url"
+printf '%s  %s\n' "$mise_checksum" "$archive" | sha256sum --check
+tar -xJf "$archive" -C "$scratch"
+mise="$scratch/mise/bin/mise"
 
-echo "Installing jq $version"
-mkdir -p "$layer/bin"
-if ! wget --quiet --output-document="$binary" "$url"; then
-  echo "Could not download jq $version from GitHub Releases." >&2
-  exit 1
-fi
-printf '%s  %s\n' "$checksum" "$binary" | sha256sum --check
-chmod +x "$binary"
+mkdir "$scratch/workspace"
+cp -- mise.toml mise.lock "$scratch/workspace/"
+cd "$scratch/workspace"
+export MISE_CONFIG_DIR="$scratch/config"
+export MISE_DATA_DIR="$scratch/data"
+export MISE_CACHE_DIR="$scratch/cache"
+export MISE_STATE_DIR="$scratch/state"
+export MISE_TMP_DIR="$scratch/tmp"
+export MISE_LOCKED=1
+"$mise" install --locked
+
+layer="$CNB_LAYERS_DIR/tools"
+node_install=$("$mise" where node)
+jq_executable=$("$mise" which jq)
+mkdir -p "$layer/bin" "$layer/node"
+cp -a -- "$node_install/." "$layer/node/"
+install -m 0755 "$jq_executable" "$layer/bin/jq"
+for tool in node npm npx; do
+  ln -s "../node/bin/$tool" "$layer/bin/$tool"
+done
 
 cat > "$layer.toml" <<'EOF'
 [types]
@@ -33,6 +60,6 @@ EOF
 cat > "$CNB_LAYERS_DIR/launch.toml" <<'EOF'
 [[processes]]
 type = "version"
-command = ["jq", "--version"]
+command = ["node", "--version"]
 default = true
 EOF

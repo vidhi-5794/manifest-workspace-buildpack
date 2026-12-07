@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-set -euo pipefail
-
-if [[ ! -f mise.toml ]]; then
-  exit 100
-fi
