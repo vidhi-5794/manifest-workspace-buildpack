@@ -71,4 +71,7 @@ When you’re done, run `sbx stop "$SANDBOX_NAME"` from your host terminal.
 
 The offline test passed on Apple Silicon in both the shell and Codex sandboxes. The kit contains Node.js 24.23.0, npm 11.21.3, and jq 1.8.2. The lockfile also includes Linux x86-64 downloads. I tested the full sandbox run on ARM64.
 
-The build script creates the kit under `.generated/`, which Git ignores. Base-image rebasing and agent-generated fixes are still to be tested.
+- **Agent fix.** I gave Codex a small JavaScript bug inside the sandbox. It changed only the function under test. Two of the three original tests failed before the edit, and all three passed afterward.
+- **Image rebase.** I used `pack rebase` on the ARM64 Buildpacks image with a second Heroku-26 runtime image that added a test marker file. I verified that the base layer changed, the tool layer kept the same digest, and Node.js and jq still ran. This rebased the Buildpacks image that supplies the tools. The sandbox itself uses Docker's Codex or shell workload as its base.
+
+The build script creates the kit under `.generated/`, which Git ignores.
