@@ -8,16 +8,27 @@ These examples follow common tasks when getting a service ready for release. Use
 | --- | --- | --- |
 | Run the local examples with Mise | None. Mise installs the tools directly. | |
 | Build the Node.js and jq image or package it for Docker Sandboxes | [`examples/mise-sandbox-toolchain` v0.0.1](buildpack/buildpack.toml) | `heroku/builder:26` builds the image on the `heroku/heroku:26` run image. |
-| Run the [original jq-only prototype](https://github.com/vidhi-5794/manifest-workspace-buildpack/tree/main) | [`examples/manifest-workspace` v0.0.1](https://github.com/vidhi-5794/manifest-workspace-buildpack/blob/main/buildpack/buildpack.toml) | `cnbs/sample-builder:resolute` is the builder. |
 
 In the PoC build, `--buildpack ./buildpack` selects the custom buildpack and `--builder heroku/builder:26` selects Heroku's build environment. The [detect script](buildpack/bin/detect) looks for [`mise.toml`](workspace/mise.toml). The [build script](buildpack/bin/build) uses Mise to install Node.js and jq. It copies both tools and the npm bundled with Node.js into a runtime layer.
 
 ## Get the code
 
+For a new checkout, clone the PoC branch.
+
 ```sh
 git clone --branch poc/mise-sandbox-toolchain https://github.com/vidhi-5794/manifest-workspace-buildpack.git
 cd manifest-workspace-buildpack
 ```
+
+If you already have a checkout, run these commands from the repository root.
+
+```sh
+git fetch origin
+git switch poc/mise-sandbox-toolchain
+git branch --show-current
+```
+
+The branch name should be `poc/mise-sandbox-toolchain`.
 
 ## Run locally
 
@@ -47,7 +58,7 @@ mise run check
 
 ## Run the Buildpacks image in Docker
 
-From the repository root with Docker running and `pack` installed, build the Node.js and jq image and run it. The example targets ARM64. On an x86-64 Docker host, use `--platform linux/amd64`.
+From the PoC checkout with Docker running and `pack` installed, build the Node.js and jq image and run it. The example targets ARM64. On an x86-64 Docker host, use `--platform linux/amd64`.
 
 ```sh
 pack build workspace-tools:local \

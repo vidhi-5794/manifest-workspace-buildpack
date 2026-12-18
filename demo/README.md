@@ -26,7 +26,7 @@ It prints the pending artifact checksum and failed staging smoke test, then exit
 
 ## Run in Docker Sandboxes
 
-To try the same checks in Docker Sandboxes, start in Terminal at the repository root. The `shell` workload uses your Docker sign-in.
+To try the same checks in Docker Sandboxes, start in Terminal at the root of the [PoC checkout](../README.md#get-the-code). The `shell` workload uses your Docker sign-in.
 
 ### Buildpack
 
