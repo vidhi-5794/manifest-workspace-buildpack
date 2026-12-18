@@ -1,0 +1,11 @@
+[tools]
+terraform = "1.17.3"
+tflint = "0.66.0"
+
+[tasks.check]
+description = "Check the Terraform configuration"
+run = [
+  "terraform fmt -check",
+  "terraform validate -no-color",
+  "tflint",
+]

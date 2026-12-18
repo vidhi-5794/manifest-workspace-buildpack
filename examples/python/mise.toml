@@ -1,0 +1,7 @@
+[tools]
+python = "3.14.11"
+uv = "0.13.17"
+
+[tasks.check]
+description = "Run the Python unit tests with uv"
+run = 'uv run --offline --no-project --python "$(command -v python)" -- python -B -m unittest -v'

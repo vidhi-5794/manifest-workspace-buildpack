@@ -1,0 +1,11 @@
+[tools]
+go = "1.27.4"
+golangci-lint = "2.16.0"
+
+[tasks.check]
+description = "Test, lint, and run the Go CLI"
+run = [
+  "go test ./...",
+  "golangci-lint run",
+  "go run . sample.json",
+]
