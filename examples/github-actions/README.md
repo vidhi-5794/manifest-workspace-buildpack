@@ -8,7 +8,7 @@ None. Mise installs jactionlint and ShellCheck directly on your machine from [`m
 
 ## Run it
 
-Install Mise using the [setup instructions](../../README.md#run-without-docker-sandboxes-or-codex), then open Terminal in this example folder.
+Install Mise using the [setup instructions](../../README.md#run-locally), then open Terminal in this example folder.
 
 ```sh
 mise trust

@@ -1,21 +1,14 @@
 # Node.js and jq release checklist
 
-This example checks the pinned Node.js and jq versions, then uses jq to list pending items in a [sample release checklist](release-checklist.json). You can run the [toolchain test](toolchain.test.cjs) directly on an Apple Silicon Mac. The Docker Sandboxes walkthrough also shows how to package the tools with a Buildpack and use them to process the checklist.
-
-## Buildpack
-
-- **Direct Mac run.** Mise installs the tools directly from [`mise.toml`](../workspace/mise.toml) and a local copy of [`mise.lock`](../workspace/mise.lock).
-- **Docker Sandboxes run.** This uses the custom Cloud Native Buildpack [`examples/mise-sandbox-toolchain`](../buildpack/buildpack.toml). It builds with `heroku/builder:26` and uses `heroku/heroku:26` as the run image.
-
-The buildpack detects `mise.toml`, installs the locked tools with Mise, and writes them to a layer in the image. [`build-kit.sh`](../scripts/build-kit.sh) copies that layer into a kit. The kit's [`cnb-tools.yaml`](../kit/cnb-tools.yaml) tells Docker Sandboxes to put the tools under `/opt/cnb-tools` in its shell workload.
+This example runs a [toolchain test](toolchain.test.cjs) for the pinned Node.js and jq versions, then uses jq to list pending items in a [sample release checklist](release-checklist.json).
 
 ## Run directly on an Apple Silicon Mac
 
-Install Mise using the [setup instructions](../README.md#run-without-docker-sandboxes-or-codex), then run these commands from the repository root. This adds the Mac downloads to a temporary copy of the lockfile and tells the copied test to find jq through Mise.
+Install Mise using the [setup instructions](../README.md#run-locally), then run these commands from the repository root. Mise reads [`mise.toml`](../workspace/mise.toml) and installs the tools directly on your Mac. The commands add the Mac downloads to a temporary copy of [`mise.lock`](../workspace/mise.lock) and tell the copied test to find jq through Mise.
 
 ```sh
 demo_dir="$(mktemp -d /tmp/buildpacks-native-demo.XXXXXXXX)"
-cp workspace/mise.toml workspace/mise.lock "$demo_dir/"
+cp workspace/mise.toml workspace/mise.lock demo/release-checklist.json "$demo_dir/"
 sed -e 's|/opt/cnb-tools/bin/jq|jq|' \
     -e 's|inside the sandbox|on macOS|' \
     demo/toolchain.test.cjs > "$demo_dir/toolchain.test.cjs"
@@ -27,14 +20,21 @@ sed -e 's|/opt/cnb-tools/bin/jq|jq|' \
   mise lock --platform linux-arm64,linux-x64,macos-arm64
   mise install --locked
   mise exec -- node --test toolchain.test.cjs
+  mise exec -- jq -r '.checks[] | select(.status == "pending") | .name' release-checklist.json
 )
 ```
 
-Expect one passing test. It checks Node.js 24.23.0, jq 1.8.2, and that jq can read a value from JSON.
+Expect one passing test for Node.js 24.23.0 and jq 1.8.2. The last command prints `Publish release notes` and `Tag the release`, the two pending items.
 
 ## Run in Docker Sandboxes
 
-Start in Terminal at the repository root. The `shell` workload runs the example with Docker Sandboxes and uses your Docker sign-in.
+To try the same checks in Docker Sandboxes, start in Terminal at the repository root. The `shell` workload uses your Docker sign-in.
+
+### Buildpack
+
+This walkthrough uses the custom Cloud Native Buildpack [`examples/mise-sandbox-toolchain`](../buildpack/buildpack.toml). It builds with `heroku/builder:26` and uses `heroku/heroku:26` as the run image.
+
+The buildpack detects `mise.toml`, installs the locked tools with Mise, and writes them to a layer in the image. [`build-kit.sh`](../scripts/build-kit.sh) copies that layer into a kit. The kit's [`cnb-tools.yaml`](../kit/cnb-tools.yaml) tells Docker Sandboxes to put the tools under `/opt/cnb-tools`.
 
 ### 1. Set up the tools
 
@@ -85,15 +85,17 @@ Publish release notes
 Tag the release
 ```
 
-### 4. Open a shell or stop the sandbox
+When you finish, stop the shell sandbox from your host Terminal with `sbx stop "$SANDBOX_NAME"`.
 
-Use `sbx run --name "$SANDBOX_NAME"` to open the sandbox and rerun the commands interactively. Use `sbx stop "$SANDBOX_NAME"` from your host Terminal when you finish.
+### Try the same checks with Codex
 
-To try Codex or Claude Code, create a new sandbox with a fresh name and use `codex` or `claude` in place of `shell`. Open the new sandbox with `sbx run --name` and sign in to the agent when prompted.
+To use Codex inside Docker Sandboxes, repeat the `sbx create` command with a fresh name such as `cnb-tools-codex` and replace `shell` with `codex`. Open it with `sbx run --name cnb-tools-codex` and sign in when prompted. Ask Codex to run the toolchain test with `/opt/cnb-tools/bin/node` and list the pending release tasks in `release-checklist.json` with `/opt/cnb-tools/bin/jq`.
+
+When you finish, run `sbx stop cnb-tools-codex` from your host Terminal.
 
 ## What I tested
 
-I rebuilt the ARM64 kit on an Apple Silicon Mac and ran the toolchain test and checklist command in a shell sandbox. The toolchain test also passed in a Codex sandbox. The kit contains Node.js 24.23.0, npm 11.21.3, and jq 1.8.2. The lockfile also includes Linux x86-64 downloads.
+On an Apple Silicon Mac, I ran the toolchain test and the checklist directly with Mise and in a shell sandbox. The toolchain test also passed in a Codex sandbox. The kit contains Node.js 24.23.0, npm 11.21.3, and jq 1.8.2. The lockfile also includes Linux x86-64 downloads.
 
 - **Agent fix.** In a separate JavaScript sample, Codex changed only the function under test. Two of three tests failed before the edit, and all three passed afterward.
 - **Image rebase.** `pack rebase` replaced the base layer of the ARM64 Buildpacks image with a second Heroku 26 runtime image that contained a marker file. The tool layer kept the same digest, and Node.js and jq still ran.
