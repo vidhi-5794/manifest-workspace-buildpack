@@ -1,0 +1,7 @@
+{
+  "checks": [
+    {"name": "Run tests", "status": "done"},
+    {"name": "Publish release notes", "status": "pending"},
+    {"name": "Tag the release", "status": "pending"}
+  ]
+}
