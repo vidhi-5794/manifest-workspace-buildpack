@@ -1,0 +1,34 @@
+# Review Kubernetes manifests before a staging rollout
+
+A Kubernetes file can pass schema validation and still cause a broken rollout. This example reviews the Deployment and Service for a checkout API before the rollout reaches a cluster. The [base manifests](base/kustomization.yaml) are shared, and each staging overlay supplies release-specific settings.
+
+| Tool | What it does in the review |
+| --- | --- |
+| Kustomize | Renders the Deployment and Service with the staging settings applied. |
+| kubeconform | Checks the rendered files against the Kubernetes 1.35.0 schemas. |
+| yq | Converts the rendered YAML documents to JSON for the policy check. |
+| jq | Checks the image digest, readiness probe, and whether the Service selector matches the Deployment's pods. |
+
+## Buildpack
+
+None. Mise installs all four tools from [`mise.lock`](mise.lock). The review processes local files and fetches Kubernetes schemas from a pinned revision. [Schema source](https://github.com/yannh/kubernetes-json-schema/tree/d1c4696e4196b30341bd6831f1eaead0585ce936/v1.35.0-standalone-strict)
+
+## Run it
+
+Install Mise using the [setup instructions](../../README.md#run-locally), then open Terminal in this example folder.
+
+```sh
+mise trust
+mise install --locked
+mise run check
+```
+
+The staging overlay should report two valid resources and print `Staging manifest checks passed`.
+
+Run the [blocked overlay](overlays/blocked/kustomization.yaml) to see what the review catches.
+
+```sh
+mise exec -- sh check-release.sh overlays/blocked
+```
+
+Both resources still pass schema validation. The policy reports a mutable image tag, a missing readiness probe, and a Service selector that matches none of the Deployment's pods. The command exits with code 1 so a pull request check can fail before deployment.

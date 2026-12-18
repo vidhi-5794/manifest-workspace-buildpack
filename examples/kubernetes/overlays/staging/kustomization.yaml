@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: staging
+resources:
+  - ../../base
+replicas:
+  - name: checkout-api
+    count: 2
+images:
+  - name: registry.example.com/checkout-api
+    digest: sha256:069d1254352f0c7af074f6b1a2f0e7feb36f6dd42434ca2f7f8d739f94c59a85

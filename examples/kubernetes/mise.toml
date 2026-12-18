@@ -1,0 +1,9 @@
+[tools]
+kustomize = "5.8.3"
+kubeconform = "0.8.0"
+yq = "4.55.1"
+jq = "1.8.2"
+
+[tasks.check]
+description = "Render and check the staging manifests"
+run = "sh check-release.sh overlays/staging"
