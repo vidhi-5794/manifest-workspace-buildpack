@@ -1,0 +1,8 @@
+<testsuites>
+  <testsuite name="checkout-integration">
+    <testcase classname="checkout_api" name="submits_order"/>
+    <testcase classname="checkout_api" name="refunds_order">
+      <skipped message="Payment provider fixture unavailable"/>
+    </testcase>
+  </testsuite>
+</testsuites>

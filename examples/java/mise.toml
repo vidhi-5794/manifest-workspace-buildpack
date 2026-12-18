@@ -3,5 +3,5 @@ java = "temurin-21.0.13.1+2"
 maven = "3.10.3"
 
 [tasks.check]
-description = "Compile the Java project and run its tests"
+description = "Compile and test the HTTP retry policy"
 run = "mvn --batch-mode --no-transfer-progress test"

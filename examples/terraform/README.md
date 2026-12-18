@@ -1,6 +1,6 @@
-# Terraform and TFLint
+# Check deployment defaults with Terraform and TFLint
 
-This example checks a [Terraform configuration](main.tf) that builds a resource name from a service and an environment. It checks formatting, validates the configuration, and runs TFLint. The sample uses only inputs and an output, so you can run the checks locally.
+Staging and production have different capacity requirements. This [Terraform configuration](main.tf) builds a deployment name, sets the replica count, and adds consistent tags. The [Terraform tests](release_plan.tftest.hcl) use local plans to check staging and production defaults and reject two replicas in production.
 
 ## Buildpack
 
@@ -16,4 +16,4 @@ mise install --locked
 mise run check
 ```
 
-Look for `Success! The configuration is valid.` from Terraform. TFLint is quiet when it finds no issues.
+The check verifies formatting, validates, and lints the configuration, then runs three Terraform tests. Look for `Success! 3 passed, 0 failed.`

@@ -1,6 +1,6 @@
-# Go and golangci-lint
+# Check rollout readiness with Go and golangci-lint
 
-This example runs a small [Go command](main.go) that counts tasks in a JSON file. The check runs the unit tests, lints the code, and runs the command against [`sample.json`](sample.json).
+A rollout can look healthy while one service still has fewer ready replicas than requested. This [Go command](main.go) reads a [saved rollout snapshot](sample.json) and prints each service's ready and desired replica counts. It distinguishes a ready rollout, an unfinished rollout, and an invalid snapshot with exit codes 0, 1, and 2.
 
 ## Buildpack
 
@@ -16,4 +16,4 @@ mise install --locked
 mise run check
 ```
 
-The tests cover a valid task list and malformed JSON. Look for `0 issues.` from golangci-lint and `3 tasks` from the command.
+The tests cover ready and pending rollouts and invalid input. The sample prints `Rollout ready: 2 service(s)` after the tests and lint check pass.

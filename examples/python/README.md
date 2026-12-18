@@ -1,6 +1,6 @@
-# Python and uv
+# Summarize CI test reports with Python and uv
 
-This example counts words without distinguishing uppercase and lowercase. uv runs the two unit tests for the [word counter](word_count.py) using the Python version pinned in [`mise.toml`](mise.toml).
+When unit and integration tests run in separate CI jobs, failure details can be scattered across several reports. This [Python command](summarize_junit.py) combines two JUnit XML reports, counts passed and skipped tests, and prints the names of failed tests and setup errors. It returns a nonzero exit code if the reports contain failures or cannot be read.
 
 ## Buildpack
 
@@ -16,4 +16,4 @@ mise install --locked
 mise run check
 ```
 
-Look for `Ran 2 tests` and `OK`. The tests check repeated words and input containing only whitespace.
+The three unit tests cover combining reports, surfacing failures and setup errors, and rejecting an empty report. The supplied reports produce `4 tests: 3 passed, 0 failed, 1 skipped`.

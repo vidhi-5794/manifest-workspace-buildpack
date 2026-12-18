@@ -3,9 +3,10 @@ terraform = "1.17.3"
 tflint = "0.66.0"
 
 [tasks.check]
-description = "Check the Terraform configuration"
+description = "Lint, validate, and test the deployment plan"
 run = [
   "terraform fmt -check",
   "terraform validate -no-color",
   "tflint",
+  "terraform test -no-color",
 ]

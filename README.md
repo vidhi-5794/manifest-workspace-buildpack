@@ -1,6 +1,6 @@
 # Mise and Buildpacks examples
 
-Use Mise to install each example's pinned tools and run its checks directly in Terminal. The tool versions are recorded in `mise.toml` and `mise.lock`.
+These examples follow common tasks when getting a service ready for release. Use Mise to install each example's pinned tools and run its checks directly in Terminal. The tool versions are recorded in `mise.toml` and `mise.lock`.
 
 ## Get the code
 
@@ -26,14 +26,14 @@ mise run check
 
 | Example | What it does |
 | --- | --- |
-| [Python and uv](examples/python/README.md) | Run unit tests for a word counter. |
-| [ShellCheck and shfmt](examples/shell/README.md) | Lint, format-check, and run a shell script. |
-| [Go and golangci-lint](examples/go/README.md) | Test, lint, and run a command that reads JSON. |
-| [Java and Maven](examples/java/README.md) | Compile a Java project and run its unit tests. |
-| [Terraform and TFLint](examples/terraform/README.md) | Format-check, validate, and lint a Terraform configuration. |
-| [GitHub Actions workflow checks](examples/github-actions/README.md) | Check a workflow file and its shell command locally. |
-| [Node.js and jq on an Apple Silicon Mac](demo/README.md#run-directly-on-an-apple-silicon-mac) | Check the tool versions and list pending release tasks. |
+| [Python and uv](examples/python/README.md) | Combine JUnit test reports from separate CI jobs and flag failures. |
+| [ShellCheck and shfmt](examples/shell/README.md) | Catch missing staging environment variables before deployment. |
+| [Go and golangci-lint](examples/go/README.md) | Check whether every service in a rollout has enough ready replicas. |
+| [Java and Maven](examples/java/README.md) | Test when a client should retry a failed HTTP request. |
+| [Terraform and TFLint](examples/terraform/README.md) | Validate deployment defaults and require at least three replicas in production. |
+| [GitHub Actions workflow checks](examples/github-actions/README.md) | Lint a pull request workflow that runs the release checks in a CI matrix. |
+| [Node.js and jq release gate](demo/README.md#run-locally) | Block a release when required checks are pending or failed. |
 
-## Optional sandbox walkthrough
+## Optional example with Docker Sandboxes or Codex
 
-The Node.js and jq example also shows how to package the same tools with the custom Mise buildpack and run the checklist in Docker Sandboxes. You can run it in a shell or ask Codex to run it inside the sandbox. [Node.js and jq sandbox walkthrough](demo/README.md#run-in-docker-sandboxes)
+The same release gate can run in a Docker shell sandbox or with Codex inside that sandbox. This walkthrough packages Node.js and jq with the custom Mise buildpack. [Run the release gate with Docker Sandboxes or Codex](demo/README.md#run-in-docker-sandboxes)

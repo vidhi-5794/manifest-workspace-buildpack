@@ -1,0 +1,4 @@
+<testsuite name="checkout-unit">
+  <testcase classname="checkout" name="calculates_tax"/>
+  <testcase classname="checkout" name="applies_discount"/>
+</testsuite>

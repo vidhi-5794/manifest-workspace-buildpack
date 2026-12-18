@@ -1,6 +1,6 @@
-# GitHub Actions workflow checks
+# Check a pull request workflow
 
-This example uses jactionlint to check a [sample workflow](workflow.yml) and ShellCheck to check the shell command in its `run` step. The check reads the workflow locally. The sample shows how a GitHub Actions job could check a pull request commit for whitespace errors.
+The [sample workflow](workflow.yml) puts four release checks in a GitHub Actions matrix. Each job enters one example folder, installs its locked tools with Mise, and runs its checks. An error in one job still leaves the other jobs free to finish and report their results. jactionlint checks the workflow structure, and ShellCheck checks the shell commands.
 
 ## Buildpack
 
@@ -16,4 +16,4 @@ mise install --locked
 mise run check
 ```
 
-When the workflow passes, the linter finishes quietly after printing the command it ran.
+The command checks the workflow file locally. When it passes, the linter finishes quietly after printing the command it ran.

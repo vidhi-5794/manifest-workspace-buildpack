@@ -1,7 +1,8 @@
 {
   "checks": [
-    {"name": "Run tests", "status": "done"},
-    {"name": "Publish release notes", "status": "pending"},
-    {"name": "Tag the release", "status": "pending"}
+    {"name": "Unit tests", "status": "passed", "required": true},
+    {"name": "Artifact checksum", "status": "passed", "required": true},
+    {"name": "Staging smoke test", "status": "passed", "required": true},
+    {"name": "Publish release notes", "status": "pending", "required": false}
   ]
 }

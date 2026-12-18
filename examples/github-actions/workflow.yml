@@ -1,4 +1,4 @@
-name: Check commit whitespace
+name: Pull request release checks
 
 on: pull_request
 
@@ -10,13 +10,25 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  release-checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        example: [python, shell, go, terraform]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check the commit
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install: false
+          cache: false
+      - name: Run the example checks
         shell: bash
-        run: git show --check --oneline "$GITHUB_SHA"
+        working-directory: examples/${{ matrix.example }}
+        run: |
+          mise trust
+          mise install --locked
+          mise run check

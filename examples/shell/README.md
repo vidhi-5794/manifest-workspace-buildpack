@@ -1,6 +1,6 @@
-# ShellCheck and shfmt
+# Check staging configuration with ShellCheck and shfmt
 
-This example checks a [shell script](check-tools.sh) that tells you whether a command is available. ShellCheck looks for shell mistakes. shfmt checks the formatting. The last step runs the script.
+An app can fail to start when a staging environment is missing a required variable. This [shell script](check-env.sh) compares the [required variable names](required-variables.txt) with a file of `KEY=value` pairs. It reads the file as text and reports only the names of missing or empty variables.
 
 ## Buildpack
 
@@ -16,4 +16,4 @@ mise install --locked
 mise run check
 ```
 
-The first two checks are quiet when they pass. The script prints `shellcheck is on PATH` and `shfmt is on PATH`.
+ShellCheck and shfmt check the script first. The complete staging file passes with `All 3 required variables are set`. The check also verifies that the incomplete fixture reports `API_TOKEN` and `LOG_LEVEL` and exits with code 1.

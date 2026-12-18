@@ -3,9 +3,10 @@ shellcheck = "0.11.0"
 shfmt = "3.14.1"
 
 [tasks.check]
-description = "Lint, format-check, and run the shell script"
+description = "Lint and test the staging configuration preflight"
 run = [
-  "shellcheck check-tools.sh",
-  "shfmt -d check-tools.sh",
-  "sh check-tools.sh shellcheck shfmt",
+  "shellcheck check-env.sh",
+  "shfmt -d check-env.sh",
+  "sh check-env.sh required-variables.txt staging.env",
+  'if sh check-env.sh required-variables.txt incomplete.env; then exit 1; else test "$?" -eq 1; fi',
 ]

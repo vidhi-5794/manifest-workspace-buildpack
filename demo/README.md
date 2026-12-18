@@ -1,30 +1,28 @@
-# Node.js and jq release checklist
+# Release gate with Node.js and jq
 
-This example runs a [toolchain test](toolchain.test.cjs) for the pinned Node.js and jq versions, then uses jq to list pending items in a [sample release checklist](release-checklist.json).
+Before promoting a release, a developer needs to know whether the tests, artifact checks, and staging smoke test passed. The [jq release gate](release-gate.jq) approves a release only when every required check passed. It reports all the blockers in one run. The [Node.js tests](toolchain.test.cjs) verify the locked tools and check the gate's success and failure paths.
 
-## Run directly on an Apple Silicon Mac
+## Run locally
 
-Install Mise using the [setup instructions](../README.md#run-locally), then run these commands from the repository root. Mise reads [`mise.toml`](../workspace/mise.toml) and installs the tools directly on your Mac. The commands add the Mac downloads to a temporary copy of [`mise.lock`](../workspace/mise.lock) and tell the copied test to find jq through Mise.
+Install Mise using the [setup instructions](../README.md#run-locally), then run these commands from the repository root. The [lockfile](../workspace/mise.lock) includes downloads for ARM64 and x86-64 on macOS and Linux.
 
 ```sh
-demo_dir="$(mktemp -d /tmp/buildpacks-native-demo.XXXXXXXX)"
-cp workspace/mise.toml workspace/mise.lock demo/release-checklist.json "$demo_dir/"
-sed -e 's|/opt/cnb-tools/bin/jq|jq|' \
-    -e 's|inside the sandbox|on macOS|' \
-    demo/toolchain.test.cjs > "$demo_dir/toolchain.test.cjs"
-
-(
-  set -e
-  cd "$demo_dir"
-  mise trust
-  mise lock --platform linux-arm64,linux-x64,macos-arm64
-  mise install --locked
-  mise exec -- node --test toolchain.test.cjs
-  mise exec -- jq -r '.checks[] | select(.status == "pending") | .name' release-checklist.json
-)
+cd workspace
+mise trust
+mise install --locked
+mise exec -- node --test ../demo/toolchain.test.cjs
+mise exec -- jq -r -f ../demo/release-gate.jq ../demo/release-checklist.json
 ```
 
-Expect one passing test for Node.js 24.23.0 and jq 1.8.2. The last command prints `Publish release notes` and `Tag the release`, the two pending items.
+Expect four passing tests and `Release ready`. A pending optional task, such as publishing release notes, can remain open.
+
+Run the gate against the [blocked checklist](release-checklist-blocked.json) from the same folder to see what would prevent a release.
+
+```sh
+mise exec -- jq -r -f ../demo/release-gate.jq ../demo/release-checklist-blocked.json
+```
+
+It prints the pending artifact checksum and failed staging smoke test, then exits with code 1 so a release job can stop.
 
 ## Run in Docker Sandboxes
 
@@ -74,28 +72,26 @@ BUILDX_BUILDER=cnb-sandbox-poc-builder sbx create \
   --skills off --static-mcp none --kit "$KIT_DIR" shell "$PWD/demo"
 
 sbx exec "$SANDBOX_NAME" /opt/cnb-tools/bin/node --test toolchain.test.cjs
-sbx exec "$SANDBOX_NAME" /opt/cnb-tools/bin/jq -r \
-  '.checks[] | select(.status == "pending") | .name' release-checklist.json
+sbx exec "$SANDBOX_NAME" /opt/cnb-tools/bin/jq -r -f release-gate.jq release-checklist.json
 ```
 
-The test should pass. The checklist command should print the two pending items.
+The four tests should pass, and the checklist command should print `Release ready`. Try the blocked checklist with the same command.
 
-```text
-Publish release notes
-Tag the release
+```sh
+sbx exec "$SANDBOX_NAME" /opt/cnb-tools/bin/jq -r -f release-gate.jq release-checklist-blocked.json
 ```
 
 When you finish, stop the shell sandbox from your host Terminal with `sbx stop "$SANDBOX_NAME"`.
 
 ### Try the same checks with Codex
 
-To use Codex inside Docker Sandboxes, repeat the `sbx create` command with a fresh name such as `cnb-tools-codex` and replace `shell` with `codex`. Open it with `sbx run --name cnb-tools-codex` and sign in when prompted. Ask Codex to run the toolchain test with `/opt/cnb-tools/bin/node` and list the pending release tasks in `release-checklist.json` with `/opt/cnb-tools/bin/jq`.
+To use Codex inside Docker Sandboxes, repeat the `sbx create` command with a fresh name such as `cnb-tools-codex` and replace `shell` with `codex`. Open it with `sbx run --name cnb-tools-codex` and sign in when prompted. Ask Codex to run the Node.js tests and both jq commands above, then explain whether each release can proceed and identify anything blocking it.
 
 When you finish, run `sbx stop cnb-tools-codex` from your host Terminal.
 
 ## What I tested
 
-On an Apple Silicon Mac, I ran the toolchain test and the checklist directly with Mise and in a shell sandbox. The toolchain test also passed in a Codex sandbox. The kit contains Node.js 24.23.0, npm 11.21.3, and jq 1.8.2. The lockfile also includes Linux x86-64 downloads.
+All four tests passed with local Mise tools on macOS and with the kit in an ARM64 shell sandbox. The sandbox reported both blockers and returned exit code 1 for the blocked checklist. The kit contains Node.js 24.23.0, npm 11.21.3, and jq 1.8.2. An earlier version of the toolchain test also passed in a Codex sandbox.
 
 - **Agent fix.** In a separate JavaScript sample, Codex changed only the function under test. Two of three tests failed before the edit, and all three passed afterward.
 - **Image rebase.** `pack rebase` replaced the base layer of the ARM64 Buildpacks image with a second Heroku 26 runtime image that contained a marker file. The tool layer kept the same digest, and Node.js and jq still ran.
