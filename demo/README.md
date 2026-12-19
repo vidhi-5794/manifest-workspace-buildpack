@@ -24,6 +24,40 @@ mise exec -- jq -r -f ../demo/release-gate.jq ../demo/release-checklist-blocked.
 
 It prints the pending artifact checksum and failed staging smoke test, then exits with code 1 so a release job can stop.
 
+## Build and run with Buildpacks
+
+From the root of the [PoC checkout](../README.md#get-the-code), start Docker and make sure `pack` is installed. These commands use the custom buildpack in [`buildpack/`](../buildpack/buildpack.toml) and the Heroku builder. On an x86-64 Docker host, use `--platform linux/amd64`.
+
+```sh
+pack build workspace-tools:local \
+  --path ./workspace \
+  --buildpack ./buildpack \
+  --builder heroku/builder:26 \
+  --platform linux/arm64 \
+  --pull-policy if-not-present
+
+pack inspect-image workspace-tools:local
+docker run --rm workspace-tools:local
+```
+
+The inspection lists `examples/mise-sandbox-toolchain` v0.0.1 and the `heroku/heroku:26` run image. The default command prints `v24.23.0`.
+
+Use the jq packaged by the buildpack to check both fixtures from the repository root.
+
+```sh
+verify_release_gate() {
+  docker run --rm -i --network none \
+    --entrypoint /layers/examples_mise-sandbox-toolchain/tools/bin/jq \
+    workspace-tools:local -r "$(cat demo/release-gate.jq)" < "$1"
+}
+
+verify_release_gate demo/release-checklist.json
+verify_release_gate demo/release-checklist-blocked.json
+echo "$?"
+```
+
+The first run prints `Release ready`. The second prints both blockers and exits with code 1.
+
 ## Run in Docker Sandboxes
 
 To try the same checks in Docker Sandboxes, start in Terminal at the root of the [PoC checkout](../README.md#get-the-code). The `shell` workload uses your Docker sign-in.
