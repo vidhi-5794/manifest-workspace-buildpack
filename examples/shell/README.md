@@ -4,9 +4,9 @@ An app can fail to start when a staging environment is missing a required variab
 
 ## Buildpack
 
-None. Mise installs ShellCheck and shfmt directly on your machine from [`mise.lock`](mise.lock).
+The [`examples/mise-sandbox-toolchain`](../../buildpack/buildpack.toml) uses `heroku/builder:26` to install ShellCheck and shfmt from [`mise.lock`](mise.lock) into the image.
 
-## Run it
+## Run locally
 
 Install Mise using the [setup instructions](../../README.md#run-locally), then open Terminal in this example folder.
 
@@ -17,3 +17,21 @@ mise run check
 ```
 
 ShellCheck and shfmt check the script first. The complete staging file passes with `All 3 required variables are set`. The check also verifies that the incomplete fixture reports `API_TOKEN` and `LOG_LEVEL` and exits with code 1.
+
+## Run with Buildpacks
+
+Start Docker and run these commands from the repository root with `pack` installed. On an x86-64 Docker host, use `--platform linux/amd64`.
+
+```sh
+pack build mise-example-shell:local \
+  --path ./examples/shell \
+  --buildpack ./buildpack \
+  --builder heroku/builder:26 \
+  --platform linux/arm64 \
+  --pull-policy if-not-present \
+  --env MISE_BUILD_CHECK=1
+
+docker run --rm mise-example-shell:local
+```
+
+The container runs the same `mise run check` task using the tools installed in the image.

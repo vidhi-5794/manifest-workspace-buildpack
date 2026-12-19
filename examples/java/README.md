@@ -4,9 +4,9 @@ A client needs to recover from a temporary outage without repeating a request th
 
 ## Buildpack
 
-None. Mise installs the Eclipse Temurin JDK and Maven directly on your machine from [`mise.lock`](mise.lock).
+The [`examples/mise-sandbox-toolchain`](../../buildpack/buildpack.toml) uses `heroku/builder:26` to install the Eclipse Temurin JDK and Maven from [`mise.lock`](mise.lock) into the image.
 
-## Run it
+## Run locally
 
 Install Mise using the [setup instructions](../../README.md#run-locally), then open Terminal in this example folder.
 
@@ -17,3 +17,21 @@ mise run check
 ```
 
 Maven downloads its build plugins and JUnit on the first run. Four tests cover backoff, a non-idempotent `POST`, the retry limit, and permanent errors. Look for `Tests run: 4, Failures: 0` and `BUILD SUCCESS`.
+
+## Run with Buildpacks
+
+Start Docker and run these commands from the repository root with `pack` installed. On an x86-64 Docker host, use `--platform linux/amd64`.
+
+```sh
+pack build mise-example-java:local \
+  --path ./examples/java \
+  --buildpack ./buildpack \
+  --builder heroku/builder:26 \
+  --platform linux/arm64 \
+  --pull-policy if-not-present \
+  --env MISE_BUILD_CHECK=1
+
+docker run --rm mise-example-java:local
+```
+
+The container runs the same `mise run check` task using the tools installed in the image.

@@ -4,14 +4,14 @@ Before promoting a release, a developer needs to know whether the tests, artifac
 
 ## Run locally
 
-Install Mise using the [setup instructions](../README.md#run-locally), then run these commands from the repository root. The [lockfile](../workspace/mise.lock) includes downloads for ARM64 and x86-64 on macOS and Linux.
+Install Mise using the [setup instructions](../../README.md#run-locally), then run these commands from the repository root. The [lockfile](../../workspace/mise.lock) includes downloads for ARM64 and x86-64 on macOS and Linux.
 
 ```sh
 cd workspace
 mise trust
 mise install --locked
-mise exec -- node --test ../demo/toolchain.test.cjs
-mise exec -- jq -r -f ../demo/release-gate.jq ../demo/release-checklist.json
+mise exec -- node --test ../examples/release-gate/toolchain.test.cjs
+mise exec -- jq -r -f ../examples/release-gate/release-gate.jq ../examples/release-gate/release-checklist.json
 ```
 
 Expect four passing tests and `Release ready`. A pending optional task, such as publishing release notes, can remain open.
@@ -19,14 +19,14 @@ Expect four passing tests and `Release ready`. A pending optional task, such as 
 Run the gate against the [blocked checklist](release-checklist-blocked.json) from the same folder to see what would prevent a release.
 
 ```sh
-mise exec -- jq -r -f ../demo/release-gate.jq ../demo/release-checklist-blocked.json
+mise exec -- jq -r -f ../examples/release-gate/release-gate.jq ../examples/release-gate/release-checklist-blocked.json
 ```
 
 It prints the pending artifact checksum and failed staging smoke test, then exits with code 1 so a release job can stop.
 
 ## Build and run with Buildpacks
 
-From the root of the [PoC checkout](../README.md#get-the-code), start Docker and make sure `pack` is installed. These commands use the custom buildpack in [`buildpack/`](../buildpack/buildpack.toml) and the Heroku builder. On an x86-64 Docker host, use `--platform linux/amd64`.
+From the root of the [PoC checkout](../../README.md#get-the-code), start Docker and make sure `pack` is installed. These commands use the custom buildpack in [`buildpack/`](../../buildpack/buildpack.toml) and the Heroku builder. On an x86-64 Docker host, use `--platform linux/amd64`.
 
 ```sh
 pack build workspace-tools:local \
@@ -48,11 +48,11 @@ Use the jq packaged by the buildpack to check both fixtures from the repository 
 verify_release_gate() {
   docker run --rm -i --network none \
     --entrypoint /layers/examples_mise-sandbox-toolchain/tools/bin/jq \
-    workspace-tools:local -r "$(cat demo/release-gate.jq)" < "$1"
+    workspace-tools:local -r "$(cat examples/release-gate/release-gate.jq)" < "$1"
 }
 
-verify_release_gate demo/release-checklist.json
-verify_release_gate demo/release-checklist-blocked.json
+verify_release_gate examples/release-gate/release-checklist.json
+verify_release_gate examples/release-gate/release-checklist-blocked.json
 echo "$?"
 ```
 
@@ -60,13 +60,13 @@ The first run prints `Release ready`. The second prints both blockers and exits 
 
 ## Run in Docker Sandboxes
 
-To try the same checks in Docker Sandboxes, start in Terminal at the root of the [PoC checkout](../README.md#get-the-code). The `shell` workload uses your Docker sign-in.
+To try the same checks in Docker Sandboxes, start in Terminal at the root of the [PoC checkout](../../README.md#get-the-code). The `shell` workload uses your Docker sign-in.
 
 ### Buildpack
 
-This walkthrough uses the custom Cloud Native Buildpack [`examples/mise-sandbox-toolchain`](../buildpack/buildpack.toml). It builds with `heroku/builder:26` and uses `heroku/heroku:26` as the run image.
+This walkthrough uses the custom Cloud Native Buildpack [`examples/mise-sandbox-toolchain`](../../buildpack/buildpack.toml). It builds with `heroku/builder:26` and uses `heroku/heroku:26` as the run image.
 
-The buildpack detects `mise.toml`, installs the locked tools with Mise, and writes them to a layer in the image. [`build-kit.sh`](../scripts/build-kit.sh) copies that layer into a kit. The kit's [`cnb-tools.yaml`](../kit/cnb-tools.yaml) tells Docker Sandboxes to put the tools under `/opt/cnb-tools`.
+The buildpack detects `mise.toml`, installs the locked tools with Mise, and writes them to a layer in the image. [`build-kit.sh`](../../scripts/build-kit.sh) copies that layer into a kit. The kit's [`cnb-tools.yaml`](../../kit/cnb-tools.yaml) tells Docker Sandboxes to put the tools under `/opt/cnb-tools`.
 
 ### 1. Set up the tools
 
@@ -97,13 +97,13 @@ printf '%s\n' "$KIT_DIR"
 
 ### 3. Start the sandbox and run the example
 
-The last argument to `sbx create` shares the `demo` folder, which contains the test and the checklist. Use a fresh sandbox name if you rebuild the kit and try again.
+The last argument to `sbx create` shares the `examples/release-gate` folder, which contains the test and the checklist. Use a fresh sandbox name if you rebuild the kit and try again.
 
 ```sh
 SANDBOX_NAME=cnb-tools-shell
 BUILDX_BUILDER=cnb-sandbox-poc-builder sbx create \
   --name "$SANDBOX_NAME" --cpus 2 --memory 2g \
-  --skills off --static-mcp none --kit "$KIT_DIR" shell "$PWD/demo"
+  --skills off --static-mcp none --kit "$KIT_DIR" shell "$PWD/examples/release-gate"
 
 sbx exec "$SANDBOX_NAME" /opt/cnb-tools/bin/node --test toolchain.test.cjs
 sbx exec "$SANDBOX_NAME" /opt/cnb-tools/bin/jq -r -f release-gate.jq release-checklist.json

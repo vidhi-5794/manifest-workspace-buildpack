@@ -4,9 +4,9 @@ The [sample workflow](workflow.yml) runs release checks for Python, shell, Go, T
 
 ## Buildpack
 
-None. Mise installs jactionlint and ShellCheck directly on your machine from [`mise.lock`](mise.lock).
+The [`examples/mise-sandbox-toolchain`](../../buildpack/buildpack.toml) uses `heroku/builder:26` to install jactionlint and ShellCheck from [`mise.lock`](mise.lock) into the image.
 
-## Run it
+## Run locally
 
 Install Mise using the [setup instructions](../../README.md#run-locally), then open Terminal in this example folder.
 
@@ -17,3 +17,21 @@ mise run check
 ```
 
 The command checks the workflow file locally. When it passes, the linter finishes quietly after printing the command it ran.
+
+## Run with Buildpacks
+
+Start Docker and run these commands from the repository root with `pack` installed. On an x86-64 Docker host, use `--platform linux/amd64`.
+
+```sh
+pack build mise-example-github-actions:local \
+  --path ./examples/github-actions \
+  --buildpack ./buildpack \
+  --builder heroku/builder:26 \
+  --platform linux/arm64 \
+  --pull-policy if-not-present \
+  --env MISE_BUILD_CHECK=1
+
+docker run --rm mise-example-github-actions:local
+```
+
+The container runs the same `mise run check` task using the tools installed in the image.
