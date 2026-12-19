@@ -91,3 +91,5 @@ The test builds the example against a temporary run-image tag, then updates that
 ## Optional example with Docker Sandboxes or Codex
 
 The same release gate can run in a Docker shell sandbox or with Codex inside that sandbox. This walkthrough packages Node.js and jq with the custom Mise buildpack. [Run the release gate with Docker Sandboxes or Codex](examples/release-gate/README.md#run-in-docker-sandboxes)
+
+The release gate also has a test that loads the rebased image as a custom sandbox workload, checks a manifest-generated network restriction, and resumes the release task from a saved checkpoint. [Verify permissions and checkpoint recovery](examples/release-gate/README.md#verify-permissions-and-checkpoint-recovery-after-rebase)

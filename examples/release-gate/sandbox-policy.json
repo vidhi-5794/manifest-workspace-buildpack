@@ -1,0 +1,4 @@
+{
+  "allowed_host": "github.com",
+  "denied_host": "raw.githubusercontent.com"
+}

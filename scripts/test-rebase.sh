@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then
-  echo 'Usage: bash scripts/test-rebase.sh {release-gate|go|shell} [linux/arm64|linux/amd64]' >&2
+  echo 'Usage: bash scripts/test-rebase.sh {release-gate|release-gate-sandbox|go|shell} [linux/arm64|linux/amd64]' >&2
   exit 2
 fi
 
@@ -13,7 +13,7 @@ builder=heroku/builder:26
 run_image=heroku/heroku:26
 check_mode=1
 case "$example" in
-  release-gate)
+  release-gate|release-gate-sandbox)
     workspace=workspace
     check_mode=0
     ;;
@@ -43,17 +43,29 @@ require_tool_layer() {
   fi
 }
 
-scratch=$(mktemp -d)
+if [[ "$example" == release-gate-sandbox ]]; then
+  mkdir -p .generated
+  scratch=$(mktemp -d "$PWD/.generated/sandbox-rebase.XXXXXXXX")
+  source examples/release-gate/sandbox-test.sh
+else
+  scratch=$(mktemp -d)
+fi
 suffix=$(basename "$scratch" | tr '[:upper:]' '[:lower:]')
 source_tag="cnb-rebase-source:$suffix"
 run_tag="cnb-rebase-run:$suffix"
 app_image="cnb-rebase-before:$suffix"
 rebased="cnb-rebase-check:$suffix"
 cleanup() {
+  if [[ "$example" == release-gate-sandbox ]]; then
+    cleanup_sandbox_test
+  fi
   docker image rm "$rebased" "$app_image" "$run_tag" "$source_tag" >/dev/null 2>&1 || true
   rm -rf -- "$scratch"
 }
 trap cleanup EXIT
+if [[ "$example" == release-gate-sandbox ]]; then
+  prepare_sandbox_test
+fi
 
 if [[ $(docker image inspect "$run_image" --format '{{.Os}}/{{.Architecture}}' 2>/dev/null) != "$platform" ]]; then
   docker pull --platform "$platform" "$run_image"
@@ -70,14 +82,19 @@ base_before=$(jq -er '.runImage.topLayer' <<<"$before")
 tools_before=$(tool_digest <<<"$before")
 require_tool_layer "$app_image" "$tools_before"
 
-printf '%s\n' "$suffix" > "$scratch/rebase-marker"
-chmod 0644 "$scratch/rebase-marker"
-cat > "$scratch/Dockerfile" <<EOF
+if [[ "$example" == release-gate-sandbox ]]; then
+  run_sandbox_checkpoint "$app_image"
+fi
+
+mkdir "$scratch/base-context"
+printf '%s\n' "$suffix" > "$scratch/base-context/rebase-marker"
+chmod 0644 "$scratch/base-context/rebase-marker"
+cat > "$scratch/base-context/Dockerfile" <<EOF
 FROM $source_tag
 COPY rebase-marker /etc/cnb-rebase-test-marker
 EOF
 
-docker build --platform "$platform" --pull=false --tag "$run_tag" "$scratch"
+docker build --platform "$platform" --pull=false --tag "$run_tag" "$scratch/base-context"
 pack rebase "$rebased" --previous-image "$app_image" --run-image "$run_tag" --pull-policy never
 
 after=$(metadata "$rebased")
@@ -99,7 +116,9 @@ if [[ "$marker" != "$suffix" ]]; then
 fi
 docker run --rm "$rebased"
 
-if [[ "$example" == release-gate ]]; then
+if [[ "$example" == release-gate-sandbox ]]; then
+  run_sandbox_resume "$rebased"
+elif [[ "$example" == release-gate ]]; then
   gate=(docker run --rm -i --network none
     --entrypoint /layers/examples_mise-sandbox-toolchain/tools/bin/jq
     "$rebased" -r "$(<examples/release-gate/release-gate.jq)")

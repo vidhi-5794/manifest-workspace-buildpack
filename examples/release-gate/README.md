@@ -123,6 +123,20 @@ To use Codex inside Docker Sandboxes, repeat the `sbx create` command with a fre
 
 When you finish, run `sbx stop cnb-tools-codex` from your host Terminal.
 
+## Verify permissions and checkpoint recovery after rebase
+
+From the repository root, with Docker running and `pack`, `jq`, and a signed-in `sbx` available, run:
+
+```sh
+bash scripts/test-rebase.sh release-gate-sandbox
+```
+
+The test builds a [custom shell workload](sandbox.Dockerfile) from each Buildpacks image and loads it as a local Docker Sandboxes template. It checks that the template retains the Buildpacks image's layers and that the replacement base's marker is visible **inside** the second sandbox.
+
+The host test turns the deny rule in [`sandbox-policy.json`](sandbox-policy.json) into a sandbox-scoped network restriction. A control sandbox first verifies that the test host is reachable under the existing policy. Both test sandboxes then verify that the restricted host is blocked and that the other host remains reachable. The probes use `github.com` and `raw.githubusercontent.com`, so the existing policy must permit both for this test to establish a baseline.
+
+[The release task](resume-release.sh) saves the blocked checklist report and a checkpoint in a temporary shared workspace. The test stops the first sandbox, rebases the image, and mounts that workspace in a fresh sandbox. It compares the saved report byte for byte and verifies that the task continues with the ready checklist. This checks recovery from a file-based checkpoint in a new shell workload. Agent conversation state and VM memory are separate from that checkpoint.
+
 ## What I tested
 
 All four tests passed with local Mise tools on macOS and with the kit in an ARM64 shell sandbox. The sandbox reported both blockers and returned exit code 1 for the blocked checklist. The kit contains Node.js 24.23.0, npm 11.21.3, and jq 1.8.2. An earlier version of the toolchain test also passed in a Codex sandbox.
