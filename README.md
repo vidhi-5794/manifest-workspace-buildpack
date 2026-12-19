@@ -31,6 +31,21 @@ git branch --show-current
 
 The branch name should be `poc/mise-sandbox-toolchain`.
 
+## Examples
+
+The release gate is the end-to-end PoC example. Its full verification runs in Docker Sandboxes.
+
+| Example | What it verifies |
+| --- | --- |
+| [Python and uv](examples/python/README.md) | Combine JUnit test reports from separate CI jobs and flag failures. |
+| [ShellCheck and shfmt](examples/shell/README.md) | Catch missing staging environment variables before deployment. |
+| [Go and golangci-lint](examples/go/README.md) | Check whether every service in a rollout has enough ready replicas. |
+| [Java and Maven](examples/java/README.md) | Test when a client should retry a failed HTTP request. |
+| [Terraform and TFLint](examples/terraform/README.md) | Validate deployment defaults and require at least three replicas in production. |
+| [Kubernetes staging review](examples/kubernetes/README.md) | Use Kustomize, kubeconform, yq, and jq to validate the manifests and catch rollout blockers. |
+| [GitHub Actions workflow checks](examples/github-actions/README.md) | Lint a pull request workflow that runs the release checks in a CI matrix. |
+| [Release gate in Docker Sandboxes](examples/release-gate/README.md#verify-permissions-and-checkpoint-recovery-after-rebase) | Run the release checks from the packaged image, enforce a network rule from the manifest, swap the base while preserving the exact tool layer, and resume from a saved checkpoint. |
+
 ## Run locally
 
 Install Mise and open Terminal at the repository root. Mise can install the tools and run the checks directly on your machine. [Mise installation guide](https://mise.jdx.dev/installing-mise.html)
@@ -45,17 +60,6 @@ mise run check
 ```
 
 `mise trust` approves the example's configuration. `mise install --locked` downloads the tools recorded in its lockfile. `mise run check` runs the checks defined by the example. The Java example also downloads Maven plugins and test dependencies on its first run.
-
-| Example | What it does |
-| --- | --- |
-| [Python and uv](examples/python/README.md) | Combine JUnit test reports from separate CI jobs and flag failures. |
-| [ShellCheck and shfmt](examples/shell/README.md) | Catch missing staging environment variables before deployment. |
-| [Go and golangci-lint](examples/go/README.md) | Check whether every service in a rollout has enough ready replicas. |
-| [Java and Maven](examples/java/README.md) | Test when a client should retry a failed HTTP request. |
-| [Terraform and TFLint](examples/terraform/README.md) | Validate deployment defaults and require at least three replicas in production. |
-| [Kubernetes staging review](examples/kubernetes/README.md) | Use Kustomize, kubeconform, yq, and jq to validate the manifests and catch rollout blockers. |
-| [GitHub Actions workflow checks](examples/github-actions/README.md) | Lint a pull request workflow that runs the release checks in a CI matrix. |
-| [Node.js and jq release gate](examples/release-gate/README.md#run-locally) | Block a release when required checks are pending or failed. |
 
 ## Run the Buildpacks image in Docker
 
@@ -87,9 +91,3 @@ bash scripts/test-rebase.sh shell
 ```
 
 The test builds the example against a temporary run-image tag, then updates that tag with a compatible image that contains a marker file. It rebases a copy, compares the before-and-after digests, and runs the resulting container. A passing run confirms that the base layer changed, the marker is present, the tool layer is present with the same digest, and the example still runs.
-
-## Optional example with Docker Sandboxes or Codex
-
-The same release gate can run in a Docker shell sandbox or with Codex inside that sandbox. This walkthrough packages Node.js and jq with the custom Mise buildpack. [Run the release gate with Docker Sandboxes or Codex](examples/release-gate/README.md#run-in-docker-sandboxes)
-
-The release gate also has a test that loads the rebased image as a custom sandbox workload, checks a manifest-generated network restriction, and resumes the release task from a saved checkpoint. [Verify permissions and checkpoint recovery](examples/release-gate/README.md#verify-permissions-and-checkpoint-recovery-after-rebase)

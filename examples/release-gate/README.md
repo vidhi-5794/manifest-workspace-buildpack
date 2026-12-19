@@ -2,6 +2,29 @@
 
 Before promoting a release, a developer needs to know whether the tests, artifact checks, and staging smoke test passed. The [jq release gate](release-gate.jq) approves a release only when every required check passed. It reports all the blockers in one run. The [Node.js tests](toolchain.test.cjs) verify the locked tools and check the gate's success and failure paths.
 
+## Verify permissions and checkpoint recovery after rebase
+
+This is the end-to-end verification for the release-gate example. Start Docker, install `pack`, `jq`, and `sbx`, and sign in with `sbx login`. From the repository root, run the test.
+
+```sh
+bash scripts/test-rebase.sh release-gate-sandbox
+```
+
+The test builds a [custom shell workload](sandbox.Dockerfile) from each Buildpacks image and loads it as a local Docker Sandboxes template. It checks that the template retains the Buildpacks image's layers and that the replacement base's marker is visible **inside** the second sandbox.
+
+The host test turns the deny rule in [`sandbox-policy.json`](sandbox-policy.json) into a sandbox-scoped network restriction. A control sandbox first verifies that the test host is reachable under the existing policy. Both test sandboxes then verify that the restricted host is blocked and that the other host remains reachable. The probes use `github.com` and `raw.githubusercontent.com`, so the existing policy must permit both for this test to establish a baseline.
+
+[The release task](resume-release.sh) saves the blocked checklist report and a checkpoint in a temporary shared workspace. The test stops the first sandbox, rebases the image, and mounts that workspace in a fresh sandbox. It compares the saved report byte for byte and verifies that the task continues with the ready checklist. This checks recovery from a file-based checkpoint in a new shell workload. Agent conversation state and VM memory are separate from that checkpoint.
+
+### What the test verifies
+
+| Check | Passing result |
+| --- | --- |
+| Buildpacks toolchain | The workload built from the image can run the release checks with the locked tools. |
+| Manifest-driven network policy | The control sandbox can reach the probe host. The generated rule blocks it both before and after rebase, while the other probe remains reachable. |
+| Base-image rebase | The new sandbox sees the replacement base's marker, and the tool layer retains the same digest. |
+| Checkpoint recovery | The new sandbox retains the earlier report byte for byte and uses the saved checkpoint to finish the ready checklist. |
+
 ## Run locally
 
 Install Mise using the [setup instructions](../../README.md#run-locally), then run these commands from the repository root. The [lockfile](../../workspace/mise.lock) includes downloads for ARM64 and x86-64 on macOS and Linux.
@@ -60,7 +83,7 @@ The first run prints `Release ready`. The second prints both blockers and exits 
 
 ## Run in Docker Sandboxes
 
-To try the same checks in Docker Sandboxes, start in Terminal at the root of the [PoC checkout](../../README.md#get-the-code). The `shell` workload uses your Docker sign-in.
+To inspect the tool kit step by step in Docker Sandboxes, start in Terminal at the root of the [PoC checkout](../../README.md#get-the-code). The `shell` workload uses your Docker sign-in.
 
 ### Buildpack
 
@@ -122,20 +145,6 @@ When you finish, stop the shell sandbox from your host Terminal with `sbx stop "
 To use Codex inside Docker Sandboxes, repeat the `sbx create` command with a fresh name such as `cnb-tools-codex` and replace `shell` with `codex`. Open it with `sbx run --name cnb-tools-codex` and sign in when prompted. Ask Codex to run the Node.js tests and both jq commands above, then explain whether each release can proceed and identify anything blocking it.
 
 When you finish, run `sbx stop cnb-tools-codex` from your host Terminal.
-
-## Verify permissions and checkpoint recovery after rebase
-
-From the repository root, with Docker running and `pack`, `jq`, and a signed-in `sbx` available, run:
-
-```sh
-bash scripts/test-rebase.sh release-gate-sandbox
-```
-
-The test builds a [custom shell workload](sandbox.Dockerfile) from each Buildpacks image and loads it as a local Docker Sandboxes template. It checks that the template retains the Buildpacks image's layers and that the replacement base's marker is visible **inside** the second sandbox.
-
-The host test turns the deny rule in [`sandbox-policy.json`](sandbox-policy.json) into a sandbox-scoped network restriction. A control sandbox first verifies that the test host is reachable under the existing policy. Both test sandboxes then verify that the restricted host is blocked and that the other host remains reachable. The probes use `github.com` and `raw.githubusercontent.com`, so the existing policy must permit both for this test to establish a baseline.
-
-[The release task](resume-release.sh) saves the blocked checklist report and a checkpoint in a temporary shared workspace. The test stops the first sandbox, rebases the image, and mounts that workspace in a fresh sandbox. It compares the saved report byte for byte and verifies that the task continues with the ready checklist. This checks recovery from a file-based checkpoint in a new shell workload. Agent conversation state and VM memory are separate from that checkpoint.
 
 ## What I tested
 
