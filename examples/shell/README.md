@@ -4,7 +4,7 @@ An app can fail to start when a staging environment is missing a required variab
 
 ## Buildpack
 
-The [`examples/mise-sandbox-toolchain`](../../buildpack/buildpack.toml) uses `heroku/builder:26` to install ShellCheck and shfmt from [`mise.lock`](mise.lock) into the image.
+The [`examples/mise-sandbox-toolchain` buildpack](../../buildpack/buildpack.toml) installs ShellCheck and shfmt from [`mise.lock`](mise.lock). This example uses Paketo's Jammy Base builder and its `run-jammy-base` run image. [Paketo builder](https://github.com/paketo-buildpacks/builder-jammy-buildpackless-base)
 
 ## Run locally
 
@@ -26,7 +26,7 @@ Start Docker and run these commands from the repository root with `pack` install
 pack build mise-example-shell:local \
   --path ./examples/shell \
   --buildpack ./buildpack \
-  --builder heroku/builder:26 \
+  --builder paketobuildpacks/builder-jammy-buildpackless-base:latest \
   --platform linux/arm64 \
   --pull-policy if-not-present \
   --env MISE_BUILD_CHECK=1

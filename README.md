@@ -7,7 +7,7 @@ These examples follow common tasks when getting a service ready for release. Use
 | Workflow | Buildpack | Builder and run image |
 | --- | --- | --- |
 | Run the local examples with Mise | None. Mise installs the tools directly. | |
-| Run an example's checks in a Buildpacks image | [Custom Mise buildpack](buildpack/buildpack.toml) | `heroku/builder:26` and `heroku/heroku:26`. |
+| Run an example's checks in a Buildpacks image | [Custom Mise buildpack](buildpack/buildpack.toml) | Most examples use Heroku 26. The [shell example](examples/shell/README.md#run-with-buildpacks) uses Paketo Jammy Base. |
 | Build the Node.js and jq image or package it for Docker Sandboxes | [`examples/mise-sandbox-toolchain` v0.0.1](buildpack/buildpack.toml) | `heroku/builder:26` builds the image on the `heroku/heroku:26` run image. |
 
 In the PoC build, `--buildpack ./buildpack` selects the custom buildpack and `--builder heroku/builder:26` selects Heroku's build environment. The [detect script](buildpack/bin/detect) looks for `mise.toml`. The [build script](buildpack/bin/build) installs the tools from the example's lockfile. With `--env MISE_BUILD_CHECK=1`, the image runs the example's `mise run check` task. The workspace image also supports the Node.js and jq tool layer used by the sandbox kit.

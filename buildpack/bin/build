@@ -46,6 +46,8 @@ export MISE_LOCKED=1
 if [[ ${MISE_BUILD_CHECK:-0} == 1 ]]; then
   export MISE_DATA_DIR="$layer/mise-data"
   "$mise" install --locked
+  # Mise can create an owner-only lockfile. The runtime may use a different user.
+  chmod a+r "$app_dir/mise.lock"
   mkdir -p "$layer/bin" "$layer/env.launch"
   install -m 0755 "$mise" "$layer/bin/mise"
   printf '%s' "$MISE_DATA_DIR" > "$layer/env.launch/MISE_DATA_DIR.override"
