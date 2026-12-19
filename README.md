@@ -76,6 +76,18 @@ docker run --rm workspace-tools:local
 
 The container's default command prints `v24.23.0`. To see the buildpack ID and run image in the image metadata, run `pack inspect-image workspace-tools:local`.
 
+## Verify a rebase
+
+Run the [shared test](scripts/test-rebase.sh) from the repository root with Docker, `pack`, and `jq` installed. The three cases cover the [release gate](examples/release-gate/README.md), the [Go example on Heroku](examples/go/README.md#run-with-buildpacks), and the [shell example on Paketo](examples/shell/README.md#run-with-buildpacks). The commands default to ARM64. Pass `linux/amd64` after the example name to target x86-64.
+
+```sh
+bash scripts/test-rebase.sh release-gate
+bash scripts/test-rebase.sh go
+bash scripts/test-rebase.sh shell
+```
+
+The test builds the example against a temporary run-image tag, then updates that tag with a compatible image that contains a marker file. It rebases a copy, compares the before-and-after digests, and runs the resulting container. A passing run confirms that the base layer changed, the marker is present, the tool layer is present with the same digest, and the example still runs.
+
 ## Optional example with Docker Sandboxes or Codex
 
 The same release gate can run in a Docker shell sandbox or with Codex inside that sandbox. This walkthrough packages Node.js and jq with the custom Mise buildpack. [Run the release gate with Docker Sandboxes or Codex](examples/release-gate/README.md#run-in-docker-sandboxes)
